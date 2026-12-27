@@ -46,16 +46,13 @@ jobs:
 
       - name: Preparar Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls -la "$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -n 1)
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: No se encontró sdkmanager"
+            echo "No se encontró sdkmanager"
             exit 1
           fi
           mkdir -p "$ANDROID_HOME/tools/bin"
           ln -sf "$SDKMANAGER" "$ANDROID_HOME/tools/bin/sdkmanager"
-          chmod +x "$SDKMANAGER"
           "$SDKMANAGER" --version
 
       - name: Instalar componentes Android
@@ -71,13 +68,13 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install "cython==0.29.34" buildozer
 
-      - name: Verificar configuración
+      - name: Verificar herramientas
         run: |
           python --version
           java -version
           buildozer --version
 
-      - name: Limpiar compilaciones anteriores
+      - name: Limpiar compilación
         run: |
           rm -rf .buildozer
 
