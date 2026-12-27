@@ -14,25 +14,25 @@ jobs:
     env:
       PYTHONUNBUFFERED: "1"
       BUILDOZER_WARN_ON_ROOT: "0"
-      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
-      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Instalar Python 3.12
+      - name: Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Instalar Java 17
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Instalar dependencias del sistema
+      - name: Instalar dependencias
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -44,6 +44,28 @@ jobs:
             libffi-dev libssl-dev \
             cmake libltdl-dev
 
+      - name: Preparar Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME"
+          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: No se encontró sdkmanager"
+            exit 1
+          fi
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$SDKMANAGER" "$ANDROID_HOME/tools/bin/sdkmanager"
+          chmod +x "$SDKMANAGER"
+          "$SDKMANAGER" --version
+
+      - name: Instalar componentes Android
+        run: |
+          yes | "$ANDROID_HOME/tools/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/tools/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
       - name: Instalar Buildozer
         run: |
           python -m pip install --upgrade pip setuptools wheel
@@ -53,11 +75,10 @@ jobs:
         run: |
           python --version
           java -version
-          grep -n "p4a.branch" buildozer.spec || true
+          buildozer --version
 
       - name: Limpiar compilaciones anteriores
         run: |
-          buildozer android clean || true
           rm -rf .buildozer
 
       - name: Construir APK
