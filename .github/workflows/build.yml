@@ -1,35 +1,47 @@
 
-[app]
+name: Construir EDICTIL Android
 
-title = EDICTIL
-package.name = edictil
-package.domain = org.edictil
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-source.dir = .
-source.include_exts = py,txt,png,jpg,kv
+jobs:
+  build:
+    runs-on: ubuntu-22.04
 
-version = 1.0.2
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
-requirements = python3==3.12.9,hostpython3==3.12.9,kivy
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
 
-orientation = portrait
-fullscreen = 0
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-android.permissions = INTERNET
+      - name: Preparar Java y Android SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip wget openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev libltdl-dev
+          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> $GITHUB_ENV
+          echo "/usr/lib/jvm/java-17-openjdk-amd64/bin" >> $GITHUB_PATH
 
-android.api = 35
-android.minapi = 23
-android.ndk_api = 23
-android.archs = arm64-v8a
+      - name: Instalar Buildozer
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install buildozer cython==0.29.36
 
-android.sdk_path = /usr/local/lib/android/sdk
-android.skip_update = True
-android.accept_sdk_license = True
+      - name: Construir APK
+        run: buildozer android debug
 
-p4a.bootstrap = sdl2
-p4a.branch = master
-
-[buildozer]
-
-log_level = 2
-warn_on_root = 1
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EDICTIL-APK
+          path: bin/*.apk
+          if-no-files-found: error
