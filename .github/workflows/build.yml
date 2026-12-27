@@ -11,6 +11,10 @@ jobs:
   build:
     runs-on: ubuntu-22.04
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
@@ -20,7 +24,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalar dependencias
+      - name: Preparar Java y Android SDK
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -29,6 +33,20 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev \
             libtinfo6 cmake libffi-dev libssl-dev \
             libltdl-dev
+
+      - name: Instalar Android SDK
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          cd "$ANDROID_HOME/cmdline-tools"
+          wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          mkdir -p latest
+          unzip -q commandlinetools-linux-11076708_latest.zip -d temp
+          mv temp/cmdline-tools/* latest/
+          yes | latest/bin/sdkmanager --licenses
+          latest/bin/sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Instalar Buildozer
         run: |
