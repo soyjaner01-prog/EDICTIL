@@ -1,0 +1,298 @@
+
+import os
+import unicodedata
+from datetime import datetime
+
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.uix.textinput import TextInput
+from kivy.uix.button import Button
+from kivy.uix.scrollview import ScrollView
+from kivy.core.window import Window
+from kivy.metrics import dp
+from kivy.utils import get_color_from_hex
+
+VERSION = "101.0"
+
+ARCHIVOS = {
+    "memoria": "memoria.txt",
+    "aprendizaje": "aprendizaje.txt",
+    "sentimientos": "sentimientos.txt",
+    "conceptos": "conceptos.txt",
+    "ejemplos": "ejemplos.txt",
+    "conversaciones": "conversaciones.txt"
+}
+
+
+def preparar_archivos():
+    for archivo in ARCHIVOS.values():
+        if not os.path.exists(archivo):
+            with open(archivo, "w", encoding="utf-8") as f:
+                pass
+
+
+def normalizar(texto):
+    texto = texto.lower().strip()
+    texto = unicodedata.normalize("NFD", texto)
+    texto = "".join(
+        c for c in texto
+        if unicodedata.category(c) != "Mn"
+    )
+    return texto
+
+
+def guardar(archivo, texto):
+    with open(archivo, "a", encoding="utf-8") as f:
+        f.write(texto + "\n")
+
+
+def leer(archivo):
+    try:
+        with open(archivo, "r", encoding="utf-8") as f:
+            return f.readlines()
+    except FileNotFoundError:
+        return []
+
+
+class EDICTILApp(App):
+
+    def build(self):
+        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        preparar_archivos()
+
+        Window.clearcolor = get_color_from_hex("#101827")
+
+        principal = BoxLayout(
+            orientation="vertical",
+            padding=dp(10),
+            spacing=dp(8)
+        )
+
+        encabezado = BoxLayout(
+            size_hint_y=None,
+            height=dp(65),
+            orientation="vertical"
+        )
+
+        titulo = Label(
+            text="[b]EDICTIL[/b]",
+            markup=True,
+            font_size="27sp",
+            color=get_color_from_hex("#45B8FF")
+        )
+
+        subtitulo = Label(
+            text="Asistente educativo inteligente",
+            font_size="12sp",
+            color=get_color_from_hex("#B8C7D9")
+        )
+
+        encabezado.add_widget(titulo)
+        encabezado.add_widget(subtitulo)
+        principal.add_widget(encabezado)
+
+        self.scroll = ScrollView(
+            size_hint=(1, 1),
+            bar_width=dp(4)
+        )
+
+        self.chat = BoxLayout(
+            orientation="vertical",
+            size_hint_y=None,
+            spacing=dp(10),
+            padding=dp(8)
+        )
+        self.chat.bind(minimum_height=self.chat.setter("height"))
+
+        self.scroll.add_widget(self.chat)
+        principal.add_widget(self.scroll)
+
+        entrada_fila = BoxLayout(
+            size_hint_y=None,
+            height=dp(55),
+            spacing=dp(6)
+        )
+
+        self.entrada = TextInput(
+            hint_text="Escribe aquí...",
+            multiline=False,
+            font_size="16sp",
+            foreground_color=(1, 1, 1, 1),
+            hint_text_color=(0.6, 0.7, 0.8, 1),
+            background_color=get_color_from_hex("#263449"),
+            cursor_color=(0.3, 0.8, 1, 1),
+            padding=[dp(12), dp(15)]
+        )
+
+        boton = Button(
+            text="ENVIAR",
+            size_hint_x=None,
+            width=dp(95),
+            background_normal="",
+            background_color=get_color_from_hex("#087CC1"),
+            color=(1, 1, 1, 1)
+        )
+        boton.bind(on_press=self.enviar)
+
+        entrada_fila.add_widget(self.entrada)
+        entrada_fila.add_widget(boton)
+        principal.add_widget(entrada_fila)
+
+        self.agregar_mensaje(
+            "EDICTIL",
+            "¡Hola! Soy EDICTIL. Estoy listo para conversar y aprender."
+        )
+
+        return principal
+
+    def agregar_mensaje(self, autor, texto):
+        color = (
+            "#45B8FF" if autor == "EDICTIL"
+            else "#8CE99A"
+        )
+
+        etiqueta = Label(
+            text=f"[b][color={color}]{autor}[/color][/b]\n{texto}",
+            markup=True,
+            size_hint_y=None,
+            halign="left",
+            valign="middle",
+            color=(1, 1, 1, 1),
+            font_size="15sp"
+        )
+
+        etiqueta.bind(
+            width=lambda obj, width:
+            setattr(obj, "text_size", (width, None))
+        )
+
+        etiqueta.bind(
+            texture_size=lambda obj, size:
+            setattr(obj, "height", size[1] + dp(18))
+        )
+
+        self.chat.add_widget(etiqueta)
+        self.scroll.scroll_y = 0
+
+    def enviar(self, instancia):
+        texto = self.entrada.text.strip()
+
+        if not texto:
+            return
+
+        self.entrada.text = ""
+        self.agregar_mensaje("TÚ", texto)
+
+        respuesta = self.responder(texto)
+
+        self.agregar_mensaje("EDICTIL", respuesta)
+
+        fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        guardar(
+            ARCHIVOS["conversaciones"],
+            f"{fecha} | TÚ: {texto} | EDICTIL: {respuesta}"
+        )
+
+    def responder(self, texto):
+        limpio = normalizar(texto)
+
+        if limpio.startswith("ensename concepto:"):
+            contenido = texto.split(":", 1)[1].strip()
+            if "=" in contenido:
+                nombre, definicion = contenido.split("=", 1)
+                nombre = nombre.strip()
+                definicion = definicion.strip()
+
+                guardar(
+                    ARCHIVOS["conceptos"],
+                    f"{nombre} = {definicion}"
+                )
+                return f"¡He aprendido el concepto {nombre}!"
+
+            return "Escribe el concepto así: Enséñame concepto: nombre = definición."
+
+        if limpio.startswith("ensename ejemplo:"):
+            contenido = texto.split(":", 1)[1].strip()
+            if "=" in contenido:
+                nombre, ejemplo = contenido.split("=", 1)
+                guardar(
+                    ARCHIVOS["ejemplos"],
+                    f"{nombre.strip()} = {ejemplo.strip()}"
+                )
+                return "¡He aprendido un ejemplo nuevo!"
+
+            return "Escribe: Enséñame ejemplo: tema = ejemplo."
+
+        if limpio.startswith("ensename:"):
+            contenido = texto.split(":", 1)[1].strip()
+            if "=" in contenido:
+                pregunta, respuesta = contenido.split("=", 1)
+                guardar(
+                    ARCHIVOS["aprendizaje"],
+                    f"{normalizar(pregunta)}|{respuesta.strip()}"
+                )
+                return "¡He aprendido algo nuevo! Guardaré esta enseñanza."
+
+            return "Escribe: Enséñame: pregunta = respuesta."
+
+        if "me siento" in limpio or "estoy feliz" in limpio:
+            guardar(ARCHIVOS["sentimientos"], texto)
+            guardar(ARCHIVOS["memoria"], texto)
+            return "Gracias por contarme cómo te sientes. Guardaré este recuerdo."
+
+        if "que recuerdas" in limpio or "mi memoria" in limpio:
+            recuerdos = leer(ARCHIVOS["memoria"])
+            if recuerdos:
+                return "Esto es lo que recuerdo:\n" + "".join(recuerdos[-10:])
+            return "Todavía no tengo recuerdos guardados."
+
+        if "que has aprendido" in limpio:
+            conceptos = leer(ARCHIVOS["conceptos"])
+            aprendizajes = leer(ARCHIVOS["aprendizaje"])
+            return (
+                f"He aprendido {len(conceptos)} conceptos "
+                f"y {len(aprendizajes)} enseñanzas."
+            )
+
+        if limpio in ["hola", "hola edictil", "buenos dias",
+                      "buenas tardes", "buenas noches"]:
+            return "¡Saludos! Me alegra conversar contigo. ¿Qué vamos a aprender hoy?"
+
+        if "ayuda" in limpio:
+            return (
+                "Puedes enseñarme usando estos comandos:\n"
+                "• Enséñame: pregunta = respuesta\n"
+                "• Enséñame concepto: nombre = definición\n"
+                "• Enséñame ejemplo: tema = ejemplo\n"
+                "• ¿Qué has aprendido?\n"
+                "• ¿Qué recuerdas?"
+            )
+
+        for linea in reversed(leer(ARCHIVOS["aprendizaje"])):
+            if "|" in linea:
+                pregunta, respuesta = linea.strip().split("|", 1)
+                if normalizar(pregunta) == limpio:
+                    return respuesta
+
+        for linea in leer(ARCHIVOS["conceptos"]):
+            if "=" in linea:
+                nombre, definicion = linea.strip().split("=", 1)
+                if normalizar(nombre) in limpio:
+                    return definicion
+
+        for linea in leer(ARCHIVOS["ejemplos"]):
+            if "=" in linea:
+                nombre, ejemplo = linea.strip().split("=", 1)
+                if normalizar(nombre) in limpio:
+                    return "Tengo este ejemplo guardado: " + ejemplo
+
+        return (
+            "Todavía no conozco bien esa respuesta. "
+            "Puedes enseñármela escribiendo:\n"
+            "Enséñame: tu pregunta = la respuesta"
+        )
+
+
+if __name__ == "__main__":
+    EDICTILApp().run()
