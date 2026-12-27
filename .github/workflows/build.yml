@@ -1,4 +1,3 @@
-
 name: Construir EDICTIL Android
 
 on:
@@ -44,11 +43,17 @@ jobs:
           rm -rf latest temp
           unzip -q commandlinetools-linux-11076708_latest.zip -d temp
           mv temp/cmdline-tools latest
+
           yes | latest/bin/sdkmanager --licenses
+
           latest/bin/sdkmanager \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
+
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
+          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" "$ANDROID_HOME/tools/bin/avdmanager"
 
       - name: Instalar Buildozer
         run: |
@@ -65,4 +70,3 @@ jobs:
           name: EDICTIL-APK
           path: bin/*.apk
           if-no-files-found: error
-
