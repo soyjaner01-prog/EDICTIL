@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip openjdk-17-jdk \
+            git zip unzip wget openjdk-17-jdk \
             autoconf libtool pkg-config \
             zlib1g-dev libncurses5-dev libncursesw5-dev \
             libtinfo6 cmake libffi-dev libssl-dev \
@@ -39,9 +39,9 @@ jobs:
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           cd "$ANDROID_HOME/cmdline-tools"
           wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          mkdir -p latest
+          rm -rf latest temp
           unzip -q commandlinetools-linux-11076708_latest.zip -d temp
-          mv temp/cmdline-tools/* latest/
+          mv temp/cmdline-tools latest
           yes | latest/bin/sdkmanager --licenses
           latest/bin/sdkmanager \
             "platform-tools" \
