@@ -37,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip \
+            git zip unzip wget \
             build-essential ccache \
             autoconf automake libtool \
             pkg-config zlib1g-dev \
@@ -48,10 +48,12 @@ jobs:
         run: |
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           cd /tmp
-          wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          rm -rf cmdline-tools
           unzip -q commandlinetools-linux-11076708_latest.zip
+          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
           mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
-          mv cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
+          cp -a cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
@@ -68,13 +70,13 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install buildozer cython==0.29.36
 
-      - name: Verificar SDK
+      - name: Verificar Android
         run: |
           sdkmanager --version
           ls "$ANDROID_HOME/platforms"
           ls "$ANDROID_HOME/build-tools"
 
-      - name: Construir EDICTIL
+      - name: Construir APK
         run: |
           buildozer -v android debug
 
