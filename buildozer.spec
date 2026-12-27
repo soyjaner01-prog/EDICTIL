@@ -8,7 +8,7 @@ package.domain = org.edictil
 source.dir = .
 source.include_exts = py,txt,png,jpg,kv
 
-version = 1.0.2
+version = 1.0.3
 
 requirements = python3,kivy
 
@@ -22,9 +22,9 @@ android.minapi = 23
 android.ndk_api = 23
 android.ndk = 27c
 android.archs = arm64-v8a
-android.build_tools_version = 35.0.0
 
 android.accept_sdk_license = True
+android.skip_update = True
 
 p4a.bootstrap = sdl2
 
