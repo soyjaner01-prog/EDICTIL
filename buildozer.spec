@@ -1,14 +1,12 @@
-
 [app]
 
-title = EDICTIL
-package.name = edictil
+title = EDICTIL-IA
+package.name = edictilia
 package.domain = org.edictil
 
 source.dir = .
-source.include_exts = py,txt,png,jpg,kv
-
-version = 1.0.3
+source.include_exts = py,png,jpg,kv,atlas,json,txt
+version = 0.1
 
 requirements = python3,kivy
 
@@ -16,17 +14,17 @@ orientation = portrait
 fullscreen = 0
 
 android.permissions = INTERNET
-
-android.api = 35
-android.minapi = 23
-android.ndk_api = 23
-android.ndk = 27c
+android.api = 33
+android.minapi = 21
+android.build_tools_version = 33.0.2
+android.sdk = /usr/local/lib/android/sdk
+android.ndk = 25.2.9519653
+android.private_storage = True
 android.archs = arm64-v8a
-
+android.allow_backup = True
 android.accept_sdk_license = True
-android.skip_update = True
 
-p4a.bootstrap = sdl2
+p4a.branch = master
 
 [buildozer]
 
