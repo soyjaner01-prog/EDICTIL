@@ -59,9 +59,8 @@ jobs:
           rm -rf "$BUILDOZER_SDK"
           ln -s "$SDK_DIR" "$BUILDOZER_SDK"
 
-          mkdir -p "$SDK_DIR/tools/bin"
-          ln -sf "$SDKMANAGER" "$SDK_DIR/tools/bin/sdkmanager"
-          chmod +x "$SDK_DIR/tools/bin/sdkmanager"
+          sudo mkdir -p "$SDK_DIR/tools/bin"
+          sudo ln -sf "$SDKMANAGER" "$SDK_DIR/tools/bin/sdkmanager"
 
           rm -rf "$PLATFORM_DIR/android-ndk-r25.2.9519653"
           ln -s "$SDK_DIR/ndk/25.2.9519653" "$PLATFORM_DIR/android-ndk-r25.2.9519653"
@@ -72,9 +71,9 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-sdk33-v6-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-sdk33-v7-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-sdk33-v6-${{ runner.os }}-
+            buildozer-sdk33-v7-${{ runner.os }}-
 
       - name: Instalar dependencias del sistema
         run: |
