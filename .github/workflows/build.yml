@@ -36,7 +36,8 @@ jobs:
         run: |
           set -e
           SDK_DIR="/usr/local/lib/android/sdk"
-          BUILDOZER_SDK="/home/runner/.buildozer/android/platform/android-sdk"
+          PLATFORM_DIR="/home/runner/.buildozer/android/platform"
+          BUILDOZER_SDK="$PLATFORM_DIR/android-sdk"
           SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1 || true)
 
           if [ -z "$SDKMANAGER" ]; then
@@ -54,9 +55,12 @@ jobs:
             "build-tools;33.0.2" \
             "ndk;25.2.9519653"
 
-          mkdir -p "$(dirname "$BUILDOZER_SDK")"
+          mkdir -p "$PLATFORM_DIR"
           rm -rf "$BUILDOZER_SDK"
           ln -s "$SDK_DIR" "$BUILDOZER_SDK"
+
+          rm -rf "$PLATFORM_DIR/android-ndk-r25.2.9519653"
+          ln -s "$SDK_DIR/ndk/25.2.9519653" "$PLATFORM_DIR/android-ndk-r25.2.9519653"
 
       - name: Cache de Buildozer
         uses: actions/cache@v4
@@ -64,9 +68,9 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-sdk33-v4-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-sdk33-v5-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-sdk33-v4-${{ runner.os }}-
+            buildozer-sdk33-v5-${{ runner.os }}-
 
       - name: Instalar dependencias del sistema
         run: |
