@@ -1,91 +1,87 @@
-
-name: Construir EDICTIL Android
+name: Crear APK de EDICTIL
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-22.04
 
     env:
-      PYTHONUNBUFFERED: "1"
-      BUILDOZER_WARN_ON_ROOT: "0"
-      ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/25.2.9519653
 
     steps:
-      - name: Descargar proyecto
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Python
+      - name: Configurar Python 3.10
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.10"
 
-      - name: Configurar Java
+      - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: "temurin"
           java-version: "17"
 
-      - name: Instalar dependencias
+      - name: Preparar Android SDK, build-tools y NDK 25b
+        run: |
+          set -e
+          SDK_DIR="/usr/local/lib/android/sdk"
+          SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1 || true)
+
+          if [ -z "$SDKMANAGER" ]; then
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+            unzip -q /tmp/cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" --install \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;33.0.2" \
+            "ndk;25.2.9519653"
+
+      - name: Cache de Buildozer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.gradle
+          key: buildozer-sdk33-v3-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-sdk33-v3-${{ runner.os }}-
+
+      - name: Instalar dependencias del sistema
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip \
-            build-essential \
-            autoconf automake libtool \
-            pkg-config zlib1g-dev \
-            libncurses5-dev libncursesw5-dev \
-            libffi-dev libssl-dev \
-            cmake libltdl-dev
+            git zip unzip autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev automake
 
-      - name: Preparar Android SDK
+      - name: Instalar Buildozer y Cython
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "No se encontró sdkmanager"
-            exit 1
-          fi
-          mkdir -p "$ANDROID_HOME/tools/bin"
-          ln -sf "$SDKMANAGER" "$ANDROID_HOME/tools/bin/sdkmanager"
-          "$SDKMANAGER" --version
+          python -m pip install --upgrade pip
+          pip install --upgrade buildozer cython==0.29.36 virtualenv setuptools
 
-      - name: Instalar componentes Android
-        run: |
-          yes | "$ANDROID_HOME/tools/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/tools/bin/sdkmanager" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+      - name: Compilar APK con Buildozer
+        run: buildozer android debug
 
-      - name: Instalar Buildozer
-        run: |
-          python -m pip install --upgrade pip setuptools wheel
-          python -m pip install "cython==0.29.34" buildozer
-
-      - name: Verificar herramientas
-        run: |
-          python --version
-          java -version
-          buildozer --version
-
-      - name: Limpiar compilación
-        run: |
-          rm -rf .buildozer
-
-      - name: Construir APK
-        run: |
-          buildozer -v android debug
-
-      - name: Guardar APK
+      - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
-        if: success()
         with:
-          name: EDICTIL-APK
+          name: EDICTIL-apk
           path: bin/*.apk
           if-no-files-found: error
